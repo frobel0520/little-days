@@ -20,10 +20,11 @@ export function inlineScriptHashes(html) {
 export function contentSecurityPolicy(html) {
   return [
     "default-src 'self'",
-    // Godot 4 需要 'wasm-unsafe-eval' 編譯 WebAssembly；AudioWorklet 以 blob: 模組載入。
+    // Godot 4 需要 'wasm-unsafe-eval' 編譯 WebAssembly。AudioWorklet 由同源的 index.audio*.worklet.js 載入，
+    // 單執行緒匯出不建立 Worker，所以 script-src／worker-src 都不放 blob:（blob: 只用在游標、圖示與下載，屬 img／下載，不是 script）。
     // 不放 'unsafe-eval'：存檔、匯出入與分頁切換改由 game/web/little-days-bridge.js 提供，GDScript 不呼叫 JavaScriptBridge.eval。
-    `script-src 'self' 'wasm-unsafe-eval' blob: ${inlineScriptHashes(html).join(' ')}`.trim(),
-    "worker-src 'self' blob:",
+    `script-src 'self' 'wasm-unsafe-eval' ${inlineScriptHashes(html).join(' ')}`.trim(),
+    "worker-src 'self'",
     "connect-src 'self'",
     "img-src 'self' data: blob:",
     "media-src 'self' data: blob:",
@@ -36,7 +37,7 @@ export function contentSecurityPolicy(html) {
   ].join('; ');
 }
 
-/** 全站共用的標頭；CSP 只套在遊戲首頁，/archive/ 的舊版瀏覽器版不受影響。 */
+/** 全站共用的標頭；預設全站（含 /drawer.html 與 SPA fallback 子頁）套用遊戲 CSP，/archive/ 舊版瀏覽器版獨立處理。 */
 export function securityHeaders(html) {
   return `/*
   X-Content-Type-Options: nosniff
@@ -44,9 +45,10 @@ export function securityHeaders(html) {
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
-/
   Content-Security-Policy: ${contentSecurityPolicy(html)}
-/index.html
-  Content-Security-Policy: ${contentSecurityPolicy(html)}
+/archive/*
+  ! Content-Security-Policy
+/archive/drawer.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 `;
 }

@@ -1,15 +1,21 @@
 # 小日子收納 · 開發進度
 
-更新：2026-11-23（Asia/Taipei）
+更新：2026-11-24（Asia/Taipei）
 
 狀態：Godot 4.6.3 真 3D 新版已部署至公開網站，主線六關與五個小品共 11 個日常、85 件小物。GitHub Actions 建置與發布成功，線上版本端點已人工確認符合核准 SHA；Harbor最新正式收據已為succeeded／platform_readback verified，與核准來源一致。手機／桌機安裝包與雲端同步延後。
 
 公開試玩：https://playmint-little-days.pages.dev/
 Cloudflare Pages：`playmint-little-days`，production branch：`main`。
 
-## 2026-11-23：遊戲頁 CSP 移除 'unsafe-eval'（已合併、正式部署並完成雙引擎驗證）
+## 2026-11-24：script-src 移除 blob:（PR #13）
 
-PR #11 已合併，Owner 核准的 [正式部署](https://github.com/frobel0520/little-days/actions/runs/45105267045) 成功；公開 `/version.json` 讀回完整 SHA `c606ffa6a981fedd3a6ca84abdcb60e63544f0d2`。首頁 CSP 不含 `'unsafe-eval'`、保留 `'wasm-unsafe-eval'`，同源 `little-days-bridge.js` 已載入。Chromium 與 WebKit 行動模式實際觸控放置、重載、匯出下載、清空後匯入恢復、切換分頁後返回均通過；正常模式另以合成舊存檔確認遷移及原檔保留，CSP 違規皆為 0。證據與範圍見 [正式驗證報告](docs/evidence/csp-production-20261123.md)。不取代 iPhone Safari／Android Chrome 真機、真實舊存檔與 OS 切換 App 驗收。存檔格式、遊戲規則與其他標頭未改。
+Godot 的 AudioWorklet 由同源 `index.audio*.worklet.js` 載入，單執行緒匯出不建立 Worker；`blob:` 只用於游標、圖示與下載。`script-src`、`worker-src` 移除 `blob:`，img／media 保留。新 CSP 下 Godot 建置與檢查、兩支瀏覽器 smoke 全數通過，CSP 違規 0；實測兩個同源 worklet 可 `addModule`、blob worklet 被擋，音效播放正常。Harbor `csp-script` 規則本機檢查為 pass。合併後需 Harbor 核准部署，並以資安檢查員重跑確認。
+
+## 2026-11-24：遊戲頁 CSP 已在正式站移除 'unsafe-eval'
+
+GDScript 不再呼叫 `JavaScriptBridge.eval`：存檔讀寫、匯入選檔與分頁切換改由同源靜態檔 `game/web/little-days-bridge.js` 提供，以 `get_interface`／`create_callback` 呼叫；匯出改用 `JavaScriptBridge.download_buffer`。`script-src` 保留 `'wasm-unsafe-eval'` 與內嵌雜湊（`blob:` 已於 PR #13 移除）。本機伺服器改為對遊戲首頁送出與 `_headers` 相同的 CSP；瀏覽器測試的等待改由測試端輪詢（`wait_for_function` 會在頁內 eval）。Godot 4.6.3 建置、`npm test` 28 項、Godot 檢查與兩支瀏覽器 smoke 在新 CSP 下通過，CSP 違規 0；另以舊版 main 建置實際寫入存檔，新版在同一 origin 讀回一致。存檔格式、遊戲規則、封存版與其他標頭未改。
+
+[PR #11](https://github.com/frobel0520/little-days/pull/11) 已合併，[正式部署](https://github.com/frobel0520/little-days/actions/runs/45105267045) 與 [公開站 smoke](https://github.com/frobel0520/little-days/actions/runs/45103258427) 成功。正式版 `version.json` 回讀為 `c606ffa`。Chromium 再驗證同源 bridge 載入、物品放置後重整仍保留、備份下載可解析，CSP 違規 0。另以 Chromium 與 WebKit 行動模式驗證觸控放置、重載、匯出／匯入與分頁切換，詳細步驟與合成舊存檔結果見[雙引擎驗證報告](docs/evidence/csp-production-20261123.md)。iPhone Safari／Android Chrome 的真機載入、既有存檔、匯出／匯入及切換 App 回前景仍待確認。
 
 ## 2026-10-29：正式平台讀回與公開站回歸完成
 
@@ -92,11 +98,16 @@ Owner 明確委派後，已將測試版 `65dc104` 以非強制 fast-forward 更�
 
 - [x] Harbor平台讀回已結案：正式request succeeded、receipt verified/ok，來源SHA一致。
 - [x] 正式網站遊玩冒煙通過40802343472，六主線／五小品、載入／收納／保存／重載與手機直橫向。
-- [ ] 收集六關試玩回饋，確認操作、節奏、故事與放鬆感。
-- [ ] 進行 Android／iOS 真機測試與低階裝置效能量測。
-- [ ] 依回饋細修美術與貓咪反應，補足音效和場景生活感。
 - [x] 補上第三關相冊約定的後續三關與第一季收束。
-- [ ] 等試玩回饋後再決定下一季長度與新機制。
+
+## 選做（手機驗證，Owner 2026-11-26 決定；資安相關除外）
+
+- 選做：進行 Android／iOS 真機測試與低階裝置效能量測。
+- 選做：收集六關真人試玩回饋（操作、節奏、故事與放鬆感）。2026-11-27 Owner 決定改為選做，不列待辦；任務板對應任務已取消。
+
+## 已取消
+
+- 依試玩回饋細修美術、貓咪反應與音效，以及決定下一季長度：2026-11-25 Owner 決定不做，任務已取消。
 
 ## 延後評估
 
