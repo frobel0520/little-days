@@ -46,11 +46,11 @@ jobs:
           test "$ENVIRONMENT_REQUEST" = production
           test "$GITHUB_REF" = refs/heads/main
           [[ "$RELEASE_ID" =~ ^[0-9a-f-]{36}$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: { ref: '${{ inputs.source_sha }}', persist-credentials: false }
       - name: Confirm checked-out commit
         run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: '${{ env.NODE_VERSION }}' }
       - name: Install verified Godot
         run: bash scripts/install-godot-ci.sh
@@ -69,7 +69,7 @@ jobs:
         run: |
           tar -C "$BUILD_DIR" -cf site.tar .
           echo "digest=sha256:$(sha256sum site.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with: { name: site, path: site.tar, retention-days: 1, if-no-files-found: error }
 
   deploy:
@@ -80,14 +80,14 @@ jobs:
     environment: ${{ inputs.environment }}
     permissions: { contents: read, id-token: write }
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with: { name: site }
       - name: Verify artifact digest
         env: { EXPECTED: '${{ needs.build.outputs.digest }}' }
         run: test "sha256:$(sha256sum site.tar | cut -d' ' -f1)" = "$EXPECTED"
       - name: Fetch trusted report script
         # 回報腳本取自 workflow 所在的受保護 ref（github.sha），而非發布來源 SHA。
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: { ref: '${{ github.sha }}', sparse-checkout: .github/harbor, path: trusted, persist-credentials: false }
       - name: Report deploying
         env: { DIGEST: '${{ needs.build.outputs.digest }}' }
